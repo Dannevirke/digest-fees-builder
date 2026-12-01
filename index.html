@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Epic DIGEST-FEES Builder (Murray + Yale + IDDSI 2.2)</title>
+<style>
+  :root {
+    --bg: #f4f7fa;
+    --card: #ffffff;
+    --border: #d6e0ea;
+    --primary: #1b4965;
+    --primary-light: #e8f1f8;
+    --accent: #2c7da0;
+    --text: #1e293b;
+    --muted: #5a6a7e;
+    --g0: #15803d; --g0-bg: #dcfce7;
+    --g1: #0369a1; --g1-bg: #e0f2fe;
+    --g2: #b45309; --g2-bg: #fef3c7;
+    --g3: #c2410c; --g3-bg: #ffedd5;
+    --g4: #b91c1c; --g4-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    font-size: 14px;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 15px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
+  .phi-badge {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .container {
+    max-width: 1380px;
+    margin: 18px auto;
+    padding: 0 16px 40px;
+  }
+  .score-banner {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    align-items: center;
+  }
+  .grade-box {
+    border-radius: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .grade-box .label { font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; }
+  .grade-box .val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .grade-box .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .g-0 { background: var(--g0-bg); border-color: #86efac; color: var(--g0); }
+  .g-1 { background: var(--g1-bg); border-color: #7dd3fc; color: var(--g1); }
+  .g-2 { background: var(--g2-bg); border-color: #fcd34d; color: var(--g2); }
+  .g-3 { background: var(--g3-bg); border-color: #fdba74; color: var(--g3); }
+  .g-4 { background: var(--g4-bg); border-color: #fca5a5; color: var(--g4); }
+  .audit-box {
+    grid-column: 1 / -1;
+    background: var(--primary-light);
+    border-left: 4px solid var(--accent);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: #0f2942;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: var(--primary);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  label { font-size: 12px; font-weight: 600; color: #334155; display: flex; align-items: center; gap: 5px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    background: #fff;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(44,125,160,0.18);
+  }
+  .tip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: help;
+    position: relative;
+  }
+  .tip .tip-text {
+    visibility: hidden;
+    opacity: 0;
+    width: 350px;
+    background: #0f172a;
+    color: #f8fafc;
+    text-align: left;
+    border-radius: 6px;
+    padding: 10px 12px;
+    position: absolute;
+    z-index: 50;
+    bottom: 130%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-weight: 400;
+    font-size: 11.5px;
+    line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    transition: opacity 0.15s;
+    pointer-events: none;
+  }
+  .tip:hover .tip-text, .tip:focus .tip-text { visibility: visible; opacity: 1; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th {
+    background: #f1f5f9;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    padding: 7px 5px;
+    border-bottom: 2px solid var(--border);
+  }
+  td { padding: 5px 4px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+  tr.compensated-row { background: #f8fafc; }
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #14364b; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { background: #226380; }
+  .btn-danger { background: #fee2e2; color: #b91c1c; padding: 5px 8px; font-size: 12px; }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-ghost { background: #e2e8f0; color: #1e293b; }
+  .btn-ghost:hover { background: #cbd5e1; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #reportOutput {
+    width: 100%;
+    min-height: 380px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 12.5px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 14px;
+    white-space: pre-wrap;
+  }
+  .iddsi-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .badge-iddsi {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Epic DIGEST-FEES Clinical Report Builder</h1>
+    <p>Langmore FEES Protocol • Murray Secretion Scale • Yale Residue Scale • DIGEST-FEES • IDDSI 2.2</p>
+  </div>
+  <div class="phi-badge">Session-Only • Zero PHI Stored • Epic Copy-Ready</div>
+</header>
+
+<div class="container">
+
+  <!-- LIVE DIGEST-FEES SCOREBOARD -->
+  <div class="score-banner">
+    <div id="safetyCard" class="grade-box g-0">
+      <div class="label">DIGEST-FEES Safety</div>
+      <div class="val" id="safetyVal">Grade 0 (S0)</div>
+      <div class="sub" id="safetySub">No uncompensated trials entered</div>
+    </div>
+    <div id="effCard" class="grade-box g-0">
+      <div class="label">DIGEST-FEES Efficiency</div>
+      <div class="val" id="effVal">Grade 0 (E0)</div>
+      <div class="sub" id="effSub">No uncompensated trials entered</div>
+    </div>
+    <div id="overallCard" class="grade-box g-0">
+      <div class="label">Overall DIGEST-FEES</div>
+      <div class="val" id="overallVal">Grade 0 — No Dysphagia</div>
+      <div class="sub" id="overallSub">Interaction: E0 × S0</div>
+    </div>
+    <div class="audit-box" id="auditText">
+      <strong>Scoring Engine Status:</strong> Add bolus trials below. Only <em>uncompensated (baseline)</em> trials are calculated per Starmer et al. (2021).
+    </div>
+  </div>
+
+  <!-- SECTION 1: HEADER & AIRWAY -->
+  <div class="card">
+    <h2>1. Procedure Setup &amp; LTACH Airway Status</h2>
+    <div class="grid-3">
+      <div class="field">
+        <label>Indication / Referral Reason</label>
+        <input type="text" id="indication" placeholder="e.g., Post-extubation dysphagia, s/p TBI/CVA, trach weaning" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>Prior Oral Intake (FOIS)</label>
+        <select id="priorFois" onchange="renderReport()">
+          <option value="FOIS 1: Nothing by mouth (tube dependent)">FOIS 1: Nothing by mouth</option>
+          <option value="FOIS 2: Tube dependent with minimal attempts of food/liquid">FOIS 2: Tube dependent w/ minimal attempts</option>
+          <option value="FOIS 3: Tube dependent with consistent oral intake">FOIS 3: Tube dependent w/ consistent PO</option>
+          <option value="FOIS 4: Total oral diet of a single consistency">FOIS 4: Total oral diet (single consistency)</option>
+          <option value="FOIS 5: Total oral diet with multiple consistencies requiring special prep">FOIS 5: Total oral diet (special prep)</option>
+          <option value="FOIS 6: Total oral diet without special prep, specific food limitations">FOIS 6: Total oral diet (specific limits)</option>
+          <option value="FOIS 7: Total oral diet with no restrictions">FOIS 7: Total oral diet (no restrictions)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Scope, Nostril &amp; Tolerance</label>
+        <input type="text" id="scopeDetails" value="Distal-chip scope via R naris; well tolerated in upright seated position" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>Topical Anesthetic / Lubricant / Dye</label>
+        <input type="text" id="prepDetails" value="No topical anesthetic; water-only scope tip lubrication; green food dye" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>Airway &amp; Tracheostomy Status</label>
+        <select id="airwayType" onchange="renderReport()">
+          <option value="Native airway (no tracheostomy)">Native airway (no tracheostomy)</option>
+          <option value="Tracheostomy tube - Cuff deflated">Tracheostomy tube — Cuff deflated</option>
+          <option value="Tracheostomy tube - Cuff inflated">Tracheostomy tube — Cuff inflated</option>
+          <option value="Cuffless tracheostomy tube">Cuffless tracheostomy tube</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Trach Size / Speaking Valve / Vent</label>
+        <input type="text" id="trachDetails" placeholder="e.g., Shiley #6, PMV in place, room air" oninput="renderReport()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: PRE-PO BASELINE ASSESSMENT -->
+  <div class="card">
+    <h2>2. Baseline Secretions (Murray Scale), Anatomy/Physiology &amp; Sensation</h2>
+    <div class="grid-3">
+      <div class="field">
+        <label>
+          Murray Secretion Scale (0–3)
+          <span class="tip" tabindex="0">?
+            <span class="tip-text">
+              <strong>Murray Secretion Scale (Murray et al., 1996):</strong><br>
+              • <b>0 (Normal):</b> No secretions or minimal clear secretions; normal swallowing rate<br>
+              • <b>1:</b> Secretions evident upon entry in valleculae or pyriform sinuses (outside laryngeal vestibule)<br>
+              • <b>2:</b> Transiently pooled secretions in laryngeal vestibule (changing from 1 to 3 during observation)<br>
+              • <b>3:</b> Consistently pooled secretions in laryngeal vestibule throughout observation (or aspirated)
+            </span>
+          </span>
+        </label>
+        <select id="secretions" onchange="renderReport()">
+          <option value="0 - Normal (no excess secretions)">0 — Normal (no excess secretions)</option>
+          <option value="1 - Secretions evident in valleculae or pyriform sinuses (outside laryngeal vestibule)">1 — Pooled in valleculae/pyriforms (outside vestibule)</option>
+          <option value="2 - Transiently pooled secretions in laryngeal vestibule (changing from 1 to 3)">2 — Transiently pooled in laryngeal vestibule</option>
+          <option value="3 - Consistently pooled secretions in laryngeal vestibule throughout observation">3 — Consistently pooled in laryngeal vestibule</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Dry Swallow Frequency &amp; Suctioning</label>
+        <input type="text" id="drySwallow" value="Adequate spontaneous dry swallows (~1/min); no pre-trial suctioning needed" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>Laryngopharyngeal Sensation</label>
+        <select id="sensation" onchange="renderReport()">
+          <option value="Intact (brisk cough/throat clear/swallow response to scope, secretions, or invasion)">Intact (brisk protective response)</option>
+          <option value="Reduced (delayed or weak motor response to secretions/residue/invasion)">Reduced (delayed/weak response)</option>
+          <option value="Absent (no protective response to laryngeal penetration or aspiration)">Absent (silent penetration/aspiration)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Pharyngeal/Laryngeal Appearance &amp; Reflux</label>
+        <input type="text" id="anatomyRest" value="Unremarkable mucosa/symmetry; no edema, lesions, or hypopharyngeal reflux" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>VP Closure, BOT &amp; Pharyngeal Constrictors</label>
+        <input type="text" id="pharynxPhys" value="Complete VP closure; adequate BOT retraction and symmetric pharyngeal squeeze" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>Vocal Fold Mobility, Glottic Closure &amp; Epiglottis</label>
+        <input type="text" id="larynxPhys" value="Symmetric TVF abduction/adduction; complete glottic closure; full epiglottic inversion" oninput="renderReport()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: BOLUS TRIALS TABLE -->
+  <div class="card">
+    <h2>
+      <span>
+        3. Bolus Trials (IDDSI 2.2) — Yale Residue Scale &amp; DIGEST-FEES Engine
+        <span class="tip" tabindex="0">?
+          <span class="tip-text">
+            <strong>Yale Pharyngeal Residue Scale (1–5; Vallecula &amp; Pyriforms):</strong><br>
+            • <b>1 None:</b> 0% residue<br>
+            • <b>2 Trace:</b> 1–5% (thin mucosal coating)<br>
+            • <b>3 Mild:</b> 5–25% (epiglottic ligament visible / &le;1/4 pyriform wall)<br>
+            • <b>4 Moderate:</b> 25–50% (ligament obscured / &le;1/2 pyriform wall)<br>
+            • <b>5 Severe:</b> &gt;50% (filled to epiglottic rim / &gt;1/2 pyriform wall)<br><br>
+            <strong>DIGEST-FEES Efficiency % (Overall Pharynx After Initial Swallow):</strong><br>
+            <b>&lt;10%:</b> E0 | <b>10–33%:</b> E1 | <b>34–66%:</b> E2 (solid only) / E3 (liq-pud) | <b>&gt;66%:</b> E3 (some) / E4 (all)<br><br>
+            <strong>PAS (1–8):</strong> 1 None | 2 Above TVF, ejected | 3 Above TVF, not ejected | 4 Contacts TVF, ejected | 5 Contacts TVF, not ejected | 6 Below TVF, ejected | 7 Below TVF, not ejected w/ effort | 8 Silent aspiration
+          </span>
+        </span>
+      </span>
+      <span style="font-size:12px; font-weight:400; color:var(--muted);">Uncompensated trials drive DIGEST-FEES automatically</span>
+    </h2>
+
+    <div class="iddsi-legend">
+      <span class="badge-iddsi" style="background:#ffffff;color:#111;">0 Thin</span>
+      <span class="badge-iddsi" style="background:#64748b;color:#fff;">1 Slightly Thick</span>
+      <span class="badge-iddsi" style="background:#ec4899;color:#fff;">2 Mildly Thick</span>
+      <span class="badge-iddsi" style="background:#facc15;color:#111;">3 Mod. Thick / Liquidised</span>
+      <span class="badge-iddsi" style="background:#65a30d;color:#fff;">4 Ext. Thick / Pureed</span>
+      <span class="badge-iddsi" style="background:#ea580c;color:#fff;">5 Minced &amp; Moist (&le;4&times;15mm)</span>
+      <span class="badge-iddsi" style="background:#0284c7;color:#fff;">6 Soft &amp; Bite-Sized (&le;1.5cm)</span>
+      <span class="badge-iddsi" style="background:#1e293b;color:#fff;">7 Easy to Chew / Regular</span>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table id="trialsTable">
+        <thead>
+          <tr>
+            <th style="width:120px;">DIGEST Type</th>
+            <th style="width:195px;">IDDSI 2.2 Level</th>
+            <th style="width:80px;">Vol / Utensil</th>
+            <th style="width:105px;">Trial Type</th>
+            <th style="width:72px;">PAS (1–8)</th>
+            <th style="width:118px;">Invasion Amt</th>
+            <th style="width:82px;">Timing</th>
+            <th style="width:108px;">Yale Vallecula</th>
+            <th style="width:108px;">Yale Pyriforms</th>
+            <th style="width:68px;">DIGEST Res %</th>
+            <th style="width:125px;">Response / Strategy</th>
+            <th style="width:36px;"></th>
+          </tr>
+        </thead>
+        <tbody id="trialsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="btn btn-primary" onclick="addTrial()">+ Add Bolus Trial</button>
+      <button type="button" class="btn btn-ghost" onclick="loadStandardProtocol()">Load Starmer Standard Protocol (5 Trials)</button>
+      <button type="button" class="btn btn-ghost" onclick="clearTrials()">Clear All Trials</button>
+    </div>
+  </div>
+
+  <!-- SECTION 4: IMPRESSIONS & RECOMMENDATIONS -->
+  <div class="card">
+    <h2>4. Clinical Impressions &amp; Recommendations (IDDSI 2.2)</h2>
+    <div class="grid-2">
+      <div class="field">
+        <label>Recommended Food Texture (IDDSI 2.2)</label>
+        <select id="recDiet" onchange="renderReport()">
+          <option value="NPO (non-oral nutrition/hydration via enteral tube)">NPO (enteral nutrition/hydration)</option>
+          <option value="IDDSI Level 3: Liquidised (Yellow)">IDDSI Level 3: Liquidised (Yellow)</option>
+          <option value="IDDSI Level 4: Pureed (Green)">IDDSI Level 4: Pureed (Green)</option>
+          <option value="IDDSI Level 5: Minced & Moist (Orange; adult pieces <=4mm x 15mm)">IDDSI Level 5: Minced &amp; Moist (Orange; &le;4mm &times; 15mm)</option>
+          <option value="IDDSI Level 6: Soft & Bite-Sized (Blue; adult pieces <=1.5 x 1.5cm)">IDDSI Level 6: Soft &amp; Bite-Sized (Blue; &le;1.5 &times; 1.5cm)</option>
+          <option value="IDDSI Level 7: Easy to Chew (EC; exclude IDDSI choking-risk textures)">IDDSI Level 7: Easy to Chew (EC)</option>
+          <option value="IDDSI Level 7: Regular (Black; no texture restrictions)">IDDSI Level 7: Regular (Black)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Recommended Drink Thickness (IDDSI 2.2)</label>
+        <select id="recLiquid" onchange="renderReport()">
+          <option value="NPO (no oral liquids)">NPO (no oral liquids)</option>
+          <option value="IDDSI Level 0: Thin (White)">IDDSI Level 0: Thin (White)</option>
+          <option value="IDDSI Level 1: Slightly Thick (Grey)">IDDSI Level 1: Slightly Thick (Grey)</option>
+          <option value="IDDSI Level 2: Mildly Thick (Pink)">IDDSI Level 2: Mildly Thick (Pink)</option>
+          <option value="IDDSI Level 3: Moderately Thick (Yellow)">IDDSI Level 3: Moderately Thick (Yellow)</option>
+          <option value="IDDSI Level 4: Extremely Thick (Green)">IDDSI Level 4: Extremely Thick (Green)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Medication Administration</label>
+        <input type="text" id="recMeds" value="Crushed medications in IDDSI Level 4 Pureed (Green) (verify crushability with Pharmacy)" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>Aspiration &amp; IDDSI Texture Precautions</label>
+        <input type="text" id="recPrecautions" value="Upright >=90 deg during and 30 min post-PO; avoid mixed thin-thick & IDDSI choking-risk textures; oral care BID-TID" oninput="renderReport()" />
+      </div>
+      <div class="field">
+        <label>Additional Clinical Impression Notes</label>
+        <textarea id="impressionNotes" rows="2" placeholder="Optional biomechanical synthesis, prognosis, or airway-swallow interaction notes..." oninput="renderReport()"></textarea>
+      </div>
+      <div class="field">
+        <label>Therapy Plan &amp; Follow-Up / Referrals</label>
+        <textarea id="recFollowup" rows="2" oninput="renderReport()">Continue skilled SLP dysphagia therapy; repeat FEES/VFSS as clinically indicated.</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: COPY-READY EPIC REPORT -->
+  <div class="card">
+    <h2>
+      <span>5. Copy-Ready Epic Note Output</span>
+      <button type="button" class="btn btn-accent" onclick="copyReport()">Copy Report for Epic</button>
+    </h2>
+    <textarea id="reportOutput" readonly></textarea>
+  </div>
+
+</div>
+
+<script>
+  // Exact 5x5 DIGEST-FEES Interaction Matrix (Starmer et al., 2021, Fig. 1, p. 1804)
+  const DIGEST_MATRIX = [
+    [0, 1, 2, 3, 3], // E0
+    [1, 1, 2, 3, 3], // E1
+    [1, 2, 2, 3, 4], // E2
+    [2, 2, 3, 3, 4], // E3
+    [3, 3, 3, 4, 4]  // E4
+  ];
+
+  const OVERALL_LABELS = {
+    0: "No Pharyngeal Dysphagia",
+    1: "Mild Pharyngeal Dysphagia",
+    2: "Moderate Pharyngeal Dysphagia",
+    3: "Severe Pharyngeal Dysphagia",
+    4: "Profound / Life-Threatening Dysphagia"
+  };
+
+  const IDDSI_OPTIONS = [
+    { label: "IDDSI 0 Thin (White)", defaultCat: "liquid" },
+    { label: "IDDSI 1 Slightly Thick (Grey)", defaultCat: "liquid" },
+    { label: "IDDSI 2 Mildly Thick (Pink)", defaultCat: "liquid" },
+    { label: "IDDSI 3 Moderately Thick (Yellow - Drink)", defaultCat: "liquid" },
+    { label: "IDDSI 3 Liquidised (Yellow - Food)", defaultCat: "pudding" },
+    { label: "IDDSI 4 Extremely Thick (Green - Drink)", defaultCat: "pudding" },
+    { label: "IDDSI 4 Pureed (Green - Food)", defaultCat: "pudding" },
+    { label: "IDDSI 5 Minced & Moist (Orange, <=4x15mm)", defaultCat: "solid" },
+    { label: "IDDSI 6 Soft & Bite-Sized (Blue, <=1.5cm)", defaultCat: "solid" },
+    { label: "IDDSI 7 Easy to Chew (EC)", defaultCat: "solid" },
+    { label: "IDDSI 7 Regular (Black - Cracker/Solid)", defaultCat: "solid" },
+    { label: "IDDSI Transitional Food (1.5cm + 1mL H2O)", defaultCat: "solid" }
+  ];
+
+  const YALE_OPTIONS = [
+    "1 - None (0%)",
+    "2 - Trace (1-5%)",
+    "3 - Mild (5-25%)",
+    "4 - Moderate (25-50%)",
+    "5 - Severe (>50%)"
+  ];
+
+  let trials = [];
+  let nextId = 1;
+
+  function addTrial(preset = {}) {
+    trials.push({
+      id: nextId++,
+      category: preset.category || "liquid",
+      iddsi: preset.iddsi || "IDDSI 0 Thin (White)",
+      vol: preset.vol || "5 mL / Cup",
+      compensated: preset.compensated || false,
+      pas: preset.pas !== undefined ? preset.pas : 1,
+      amount: preset.amount || "none",
+      timing: preset.timing || "N/A",
+      yaleVal: preset.yaleVal || "1 - None (0%)",
+      yalePyr: preset.yalePyr || "1 - None (0%)",
+      residuePct: preset.residuePct !== undefined ? preset.residuePct : 0,
+      response: preset.response || "Clear / Intact"
+    });
+    renderTrialsTable();
+    recalculateAll();
+  }
+
+  function removeTrial(id) {
+    trials = trials.filter(t => t.id !== id);
+    renderTrialsTable();
+    recalculateAll();
+  }
+
+  function updateTrial(id, field, value) {
+    const t = trials.find(x => x.id === id);
+    if (!t) return;
+    if (field === "pas" || field === "residuePct") {
+      t[field] = Number(value);
+    } else if (field === "compensated") {
+      t[field] = (value === "true");
+    } else if (field === "iddsi") {
+      t.iddsi = value;
+      const matched = IDDSI_OPTIONS.find(o => o.label === value);
+      if (matched) t.category = matched.defaultCat;
+      renderTrialsTable();
+    } else {
+      t[field] = value;
+    }
+    if (field === "compensated") renderTrialsTable();
+    recalculateAll();
+  }
+
+  function loadStandardProtocol() {
+    trials = [];
+    nextId = 1;
+    addTrial({ category: "liquid", iddsi: "IDDSI 0 Thin (White)", vol: "5 mL / Spoon", pas: 1, residuePct: 0 });
+    addTrial({ category: "liquid", iddsi: "IDDSI 0 Thin (White)", vol: "10 mL / Cup", pas: 1, residuePct: 0 });
+    addTrial({ category: "liquid", iddsi: "IDDSI 0 Thin (White)", vol: "Cup sip", pas: 1, residuePct: 0 });
+    addTrial({ category: "pudding", iddsi: "IDDSI 4 Pureed (Green - Food)", vol: "5 mL / Spoon", pas: 1, residuePct: 5 });
+    addTrial({ category: "solid", iddsi: "IDDSI 7 Regular (Black - Cracker/Solid)", vol: "1 bite", pas: 1, residuePct: 5 });
+  }
+
+  function clearTrials() {
+    trials = [];
+    renderTrialsTable();
+    recalculateAll();
+  }
+
+  function renderTrialsTable() {
+    const tbody = document.getElementById("trialsBody");
+    tbody.innerHTML = "";
+    trials.forEach(t => {
+      const tr = document.createElement("tr");
+      if (t.compensated) tr.className = "compensated-row";
+      const iddsiHtml = IDDSI_OPTIONS.map(o =>
+        `<option value="${escapeHtml(o.label)}" ${t.iddsi === o.label ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
+      ).join("");
+      const yaleValHtml = YALE_OPTIONS.map(y =>
+        `<option value="${escapeHtml(y)}" ${t.yaleVal === y ? 'selected' : ''}>${escapeHtml(y)}</option>`
+      ).join("");
+      const yalePyrHtml = YALE_OPTIONS.map(y =>
+        `<option value="${escapeHtml(y)}" ${t.yalePyr === y ? 'selected' : ''}>${escapeHtml(y)}</option>`
+      ).join("");
+
+      tr.innerHTML = `
+        <td>
+          <select onchange="updateTrial(${t.id}, 'category', this.value)">
+            <option value="liquid" ${t.category === 'liquid' ? 'selected' : ''}>Liquid</option>
+            <option value="pudding" ${t.category === 'pudding' ? 'selected' : ''}>Pudding / Puree</option>
+            <option value="solid" ${t.category === 'solid' ? 'selected' : ''}>Solid (Cracker)</option>
+          </select>
+        </td>
+        <td>
+          <select onchange="updateTrial(${t.id}, 'iddsi', this.value)">${iddsiHtml}</select>
+        </td>
+        <td><input type="text" value="${escapeHtml(t.vol)}" oninput="updateTrial(${t.id}, 'vol', this.value)" /></td>
+        <td>
+          <select onchange="updateTrial(${t.id}, 'compensated', this.value)">
+            <option value="false" ${!t.compensated ? 'selected' : ''}>Baseline (Scored)</option>
+            <option value="true" ${t.compensated ? 'selected' : ''}>Compensated (Excl.)</option>
+          </select>
+        </td>
+        <td>
+          <select onchange="updateTrial(${t.id}, 'pas', this.value)">
+            ${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${t.pas === n ? 'selected' : ''}>PAS ${n}</option>`).join("")}
+          </select>
+        </td>
+        <td>
+          <select onchange="updateTrial(${t.id}, 'amount', this.value)">
+            <option value="none" ${t.amount === 'none' ? 'selected' : ''}>N/A (PAS &lt;5)</option>
+            <option value="trace" ${t.amount === 'trace' ? 'selected' : ''}>Trace (droplets/coat)</option>
+            <option value="moderate" ${t.amount === 'moderate' ? 'selected' : ''}>Neither (&le;25%)</option>
+            <option value="gross" ${t.amount === 'gross' ? 'selected' : ''}>Gross (&gt;25% bolus)</option>
+          </select>
+        </td>
+        <td>
+          <select onchange="updateTrial(${t.id}, 'timing', this.value)">
+            <option value="N/A" ${t.timing === 'N/A' ? 'selected' : ''}>N/A</option>
+            <option value="Before" ${t.timing === 'Before' ? 'selected' : ''}>Before</option>
+            <option value="During" ${t.timing === 'During' ? 'selected' : ''}>During</option>
+            <option value="After" ${t.timing === 'After' ? 'selected' : ''}>After</option>
+          </select>
+        </td>
+        <td>
+          <select onchange="updateTrial(${t.id}, 'yaleVal', this.value)">${yaleValHtml}</select>
+        </td>
+        <td>
+          <select onchange="updateTrial(${t.id}, 'yalePyr', this.value)">${yalePyrHtml}</select>
+        </td>
+        <td><input type="number" min="0" max="100" value="${t.residuePct}" oninput="updateTrial(${t.id}, 'residuePct', this.value)" /></td>
+        <td><input type="text" value="${escapeHtml(t.response)}" oninput="updateTrial(${t.id}, 'response', this.value)" /></td>
+        <td><button type="button" class="btn btn-danger" onclick="removeTrial(${t.id})" title="Remove row">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function calculateDigestFees() {
+    const base = trials.filter(t => !t.compensated);
+    if (base.length === 0) {
+      return {
+        S: 0, E: 0, overall: 0,
+        safetyReason: "No uncompensated trials entered",
+        effReason: "No uncompensated trials entered",
+        audit: "Add uncompensated bolus trials to calculate DIGEST-FEES grades."
+      };
+    }
+
+    // --- 1. SAFETY GRADE (Starmer et al., 2021, Fig. 1) ---
+    const maxPAS = Math.max(...base.map(t => t.pas));
+    let S = 0;
+    let safetyReason = "";
+
+    if (maxPAS <= 2) {
+      S = 0;
+      safetyReason = `Max PAS ${maxPAS} (no airway invasion or flash pen above TVF)`;
+    } else if (maxPAS === 3 || maxPAS === 4) {
+      const events34 = base.filter(t => t.pas >= 3).length;
+      if (events34 === 1) {
+        S = 0;
+        safetyReason = `Max PAS ${maxPAS}, single event (DIGESTv2 = S0)`;
+      } else {
+        S = 1;
+        safetyReason = `Max PAS ${maxPAS}, intermittent/chronic (${events34} trials)`;
+      }
+    } else if (maxPAS === 5 || maxPAS === 6) {
+      const events56 = base.filter(t => t.pas >= 5).length;
+      const hasGross56 = base.some(t => t.pas >= 5 && t.amount === "gross");
+      if (events56 === 1 && !hasGross56) {
+        S = 1;
+        safetyReason = `Max PAS ${maxPAS}, single event, not gross`;
+      } else {
+        S = 2;
+        safetyReason = hasGross56
+          ? `Max PAS ${maxPAS} with gross volume (>25%)`
+          : `Max PAS ${maxPAS}, intermittent/chronic (${events56} trials)`;
+      }
+    } else {
+      const trials78 = base.filter(t => t.pas >= 7);
+      const count78 = trials78.length;
+      const count56 = base.filter(t => t.pas === 5 || t.pas === 6).length;
+      const hasGross = base.some(t => t.pas >= 5 && t.amount === "gross");
+
+      const thinTrials = base.filter(t => t.iddsi.toLowerCase().includes("thin"));
+      const thin78 = thinTrials.filter(t => t.pas >= 7).length;
+      const thinMajority = thinTrials.length > 0 && (thin78 / thinTrials.length) >= 0.5 && count78 >= 2;
+
+      const consistencies78 = new Set(trials78.map(t => t.iddsi));
+      const multiConsistency = consistencies78.size > 1;
+
+      const byCons = {};
+      base.forEach(t => {
+        byCons[t.iddsi] = byCons[t.iddsi] || { total: 0, c78: 0 };
+        byCons[t.iddsi].total++;
+        if (t.pas >= 7) byCons[t.iddsi].c78++;
+      });
+      const singleConsMajority = Object.values(byCons).some(v => v.c78 >= 2 && (v.c78 / v.total) >= 0.5);
+
+      const isChronic = thinMajority || multiConsistency || singleConsMajority;
+
+      if (isChronic && hasGross) {
+        S = 4;
+        safetyReason = `Max PAS ${maxPAS}: Chronic AND gross (>25%) aspiration`;
+      } else if (isChronic || hasGross) {
+        S = 3;
+        safetyReason = isChronic
+          ? `Max PAS ${maxPAS}: Chronic, not gross`
+          : `Max PAS ${maxPAS}: Gross (>25%), not chronic`;
+      } else if (count78 >= 2) {
+        S = 2;
+        safetyReason = `Max PAS ${maxPAS}: Intermittent (${count78} trials), not gross`;
+      } else {
+        if (count56 >= 1) {
+          S = 2;
+          safetyReason = `Max PAS ${maxPAS}: Single+ (1 PAS 7–8 + ${count56} trial(s) PAS 5–6 -> upgraded to S2)`;
+        } else {
+          S = 1;
+          safetyReason = `Max PAS ${maxPAS}: Single event, not gross (no add'l PAS 5–6)`;
+        }
+      }
+    }
+
+    // --- 2. EFFICIENCY GRADE (Starmer et al., 2021, Fig. 1) ---
+    const maxRes = Math.max(...base.map(t => t.residuePct));
+    const typesPresent = [...new Set(base.map(t => t.category))];
+    const maxByType = {};
+    typesPresent.forEach(type => {
+      maxByType[type] = Math.max(...base.filter(t => t.category === type).map(t => t.residuePct));
+    });
+
+    let E = 0;
+    let effReason = "";
+
+    if (maxRes < 10) {
+      E = 0;
+      effReason = `Max residue ${maxRes}% (<10% across all bolus types)`;
+    } else if (maxRes <= 33) {
+      E = 1;
+      effReason = `Max residue ${maxRes}% (10–33% on ${typesPresent.filter(k => maxByType[k] >= 10).join("/")})`;
+    } else if (maxRes <= 66) {
+      const liqOrPudHigh = (maxByType["liquid"] !== undefined && maxByType["liquid"] >= 34) ||
+                           (maxByType["pudding"] !== undefined && maxByType["pudding"] >= 34);
+      if (liqOrPudHigh) {
+        E = 3;
+        effReason = `Max residue ${maxRes}% (34–66% on liquid and/or pudding)`;
+      } else {
+        E = 2;
+        effReason = `Max residue ${maxRes}% (34–66% on solid cracker/cookie only)`;
+      }
+    } else {
+      const allTypesOver66 = typesPresent.every(k => maxByType[k] > 66);
+      if (allTypesOver66) {
+        E = 4;
+        effReason = `Max residue ${maxRes}% (>66% across ALL presented bolus types)`;
+      } else {
+        E = 3;
+        effReason = `Max residue ${maxRes}% (>66% on some, but not all, bolus types)`;
+      }
+    }
+
+    // --- 3. OVERALL GRADE ---
+    const overall = DIGEST_MATRIX[E][S];
+    const excludedCount = trials.length - base.length;
+    const audit = `Evaluated ${base.length} uncompensated trial(s) across [${typesPresent.join(", ")}]${excludedCount > 0 ? ` (${excludedCount} compensated trial(s) excluded per protocol)` : ""}. Safety: ${safetyReason}. Efficiency: ${effReason}.`;
+
+    return { S, E, overall, safetyReason, effReason, audit };
+  }
+
+  function recalculateAll() {
+    const res = calculateDigestFees();
+
+    const sCard = document.getElementById("safetyCard");
+    sCard.className = `grade-box g-${res.S}`;
+    document.getElementById("safetyVal").textContent = `Grade ${res.S} (S${res.S})`;
+    document.getElementById("safetySub").textContent = res.safetyReason;
+
+    const eCard = document.getElementById("effCard");
+    eCard.className = `grade-box g-${res.E}`;
+    document.getElementById("effVal").textContent = `Grade ${res.E} (E${res.E})`;
+    document.getElementById("effSub").textContent = res.effReason;
+
+    const oCard = document.getElementById("overallCard");
+    oCard.className = `grade-box g-${res.overall}`;
+    document.getElementById("overallVal").textContent = `Grade ${res.overall} — ${OVERALL_LABELS[res.overall]}`;
+    document.getElementById("overallSub").textContent = `Matrix Interaction: E${res.E} × S${res.S}`;
+
+    document.getElementById("auditText").innerHTML = `<strong>Scoring Audit:</strong> ${escapeHtml(res.audit)}`;
+    renderReport(res);
+  }
+
+  function renderReport(precalc) {
+    const res = precalc || calculateDigestFees();
+    const v = id => document.getElementById(id).value.trim();
+
+    const trialLines = trials.length === 0
+      ? "  - No bolus trials recorded."
+      : trials.map((t, idx) => {
+          const tag = t.compensated ? "[COMPENSATED - EXCLUDED FROM DIGEST]" : "[BASELINE - SCORED]";
+          return `  ${idx + 1}. ${t.iddsi} (${t.vol}) ${tag}: PAS ${t.pas} (amount: ${t.amount}, timing: ${t.timing}) | Yale Vallecula: ${t.yaleVal}, Yale Pyriforms: ${t.yalePyr} (DIGEST Est. Residue: ${t.residuePct}%) | Response/Strategy: ${t.response}`;
+        }).join("\n");
+
+    const report = [
+      "FIBEROPTIC ENDOSCOPIC EVALUATION OF SWALLOWING (FEES)",
+      "============================================================",
+      `Indication: ${v("indication") || "Not specified"}`,
+      `Prior Oral Intake (FOIS): ${v("priorFois")}`,
+      `Procedure & Setup: ${v("scopeDetails")}. ${v("prepDetails")}.`,
+      `Airway & Respiratory Status: ${v("airwayType")}${v("trachDetails") ? " — " + v("trachDetails") : ""}.`,
+      "",
+      "BASELINE PRE-PO & NONSUMPTIVE ASSESSMENT",
+      `• Murray Secretion Scale (0–3): ${v("secretions")}`,
+      `• Dry Swallows & Suctioning: ${v("drySwallow")}`,
+      `• Pharyngeal/Laryngeal Appearance & Reflux: ${v("anatomyRest")}`,
+      `• Velopharyngeal & Pharyngeal Function: ${v("pharynxPhys")}`,
+      `• Laryngeal Function & Epiglottic Inversion: ${v("larynxPhys")}`,
+      `• Laryngopharyngeal Sensation: ${v("sensation")}`,
+      "",
+      "SWALLOWING TRIALS (IDDSI 2.2)",
+      trialLines,
+      "",
+      "DIGEST-FEES SCORING SUMMARY (Starmer et al., 2021)",
+      `• DIGEST-FEES Safety Grade: Grade ${res.S} (${res.safetyReason})`,
+      `• DIGEST-FEES Efficiency Grade: Grade ${res.E} (${res.effReason})`,
+      `• OVERALL DIGEST-FEES GRADE: Grade ${res.overall} — ${OVERALL_LABELS[res.overall]} (E${res.E} × S${res.S})`,
+      "",
+      "CLINICAL IMPRESSIONS",
+      `Examination demonstrates ${OVERALL_LABELS[res.overall].toLowerCase()} (DIGEST-FEES Grade ${res.overall}: Safety S${res.S}, Efficiency E${res.E}). ${v("impressionNotes")}`,
+      "",
+      "RECOMMENDATIONS (IDDSI 2.2)",
+      `• Food Texture: ${v("recDiet")}`,
+      `• Drink Thickness: ${v("recLiquid")}`,
+      `• Medication Administration: ${v("recMeds")}`,
+      `• Aspiration & Texture Precautions: ${v("recPrecautions")}`,
+      `• Dysphagia Therapy & Follow-Up: ${v("recFollowup")}`
+    ].join("\n");
+
+    document.getElementById("reportOutput").value = report;
+  }
+
+  function copyReport() {
+    const out = document.getElementById("reportOutput");
+    out.select();
+    out.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(out.value).then(() => {
+      alert("FEES report copied to clipboard for Epic.");
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  addTrial();
+</script>
+</body>
+</html>
